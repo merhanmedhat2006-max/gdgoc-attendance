@@ -86,7 +86,7 @@
       <table>
         <thead>
           <tr>
-            <th>#</th><th>الاسم</th><th>ID</th><th>الكلية</th><th>الجامعة</th><th>سيشنات</th><th>أكونت مختلف</th><th>وقت التسجيل</th><th></th>
+            <th>#</th><th>الاسم</th><th>ID</th><th>الكلية</th><th>الجامعة</th><th>السيشنات اللي حضرها</th><th>أكونت مختلف</th><th>وقت التسجيل</th><th></th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -213,7 +213,7 @@
 
   document.getElementById('csv').addEventListener('click', function(){
     if(!rows.length){ toast('مفيش بيانات'); return; }
-    var head = ['الاسم', 'ID', 'الكلية', 'الجامعة', 'عدد السيشنات', 'أكونت مختلف', 'وقت التسجيل'];
+    var head = ['الاسم', 'ID', 'الكلية', 'الجامعة', 'السيشنات اللي حضرها', 'أكونت مختلف', 'وقت التسجيل'];
     var lines = [head.join(',')];
     rows.forEach(function(r){
       var cells = [r.full_name, r.university_id, r.faculty, r.university, r.sessions_attended, r.alt_account || '', new Date(r.created_at).toLocaleString('ar-EG')];

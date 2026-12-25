@@ -43,11 +43,12 @@
   h1{margin:0 0 6px; font-size:24px; line-height:1.35; letter-spacing:-.2px}
   .sub{margin:0 0 18px; color:var(--muted); font-size:14.5px}
 
-  .field{margin:0 0 16px}
+  .field{margin:0 0 14px}
   label{display:block; font-weight:700; font-size:15px; margin-bottom:6px}
+  .field legend{display:block; width:100%; font-weight:700; font-size:15px; margin-bottom:6px; padding:0}
   .req{color:var(--red); font-weight:700}
   .opt{color:var(--muted); font-weight:600; font-size:12.5px; background:#eef3fa; border-radius:999px; padding:2px 9px; margin-inline-start:6px}
-  input[type=text],input[type=number]{
+  input[type=text]{
     width:100%; height:50px; padding:0 14px; font-size:16px; color:var(--ink);
     background:#fbfdff; border:1.5px solid var(--line); border-radius:13px; outline:none;
     transition:border-color .15s, box-shadow .15s;
@@ -55,10 +56,16 @@
   input::placeholder{color:#9aa9bd}
   input:focus{border-color:var(--blue); box-shadow:0 0 0 4px rgba(66,133,244,.15)}
   input.bad{border-color:var(--red); box-shadow:0 0 0 4px rgba(234,67,53,.12)}
-  .hint{margin:6px 2px 0; color:var(--muted); font-size:12.8px; line-height:1.55}
   .field-err{margin:6px 2px 0; color:var(--red); font-size:13px; font-weight:600}
-  .num-wrap{display:flex; align-items:center; gap:10px}
-  .num-wrap input{max-width:140px; text-align:center; font-weight:700}
+  .session-group{border:0; padding:0; margin:0; min-width:0}
+  .session-option{
+    display:flex; align-items:flex-start; gap:11px; min-height:52px; margin-top:9px; padding:11px 12px;
+    border:1.5px solid var(--line); border-radius:13px; background:#fbfdff; cursor:pointer;
+    font-size:14.5px; font-weight:600; line-height:1.5;
+  }
+  .session-option:first-child{margin-top:0}
+  .session-option input{width:20px; height:20px; margin:1px 0 0; flex:0 0 20px; accent-color:var(--blue)}
+  .session-group.bad .session-option{border-color:var(--red)}
 
   button{font-family:inherit}
   .submit{
@@ -112,14 +119,12 @@
       <div class="field">
         <label for="full_name">الاسم رباعي بالإنجليزي <span class="req">*</span></label>
         <input id="full_name" type="text" dir="ltr" autocomplete="name" autocapitalize="words" placeholder="Merhan Medhat Abdalla Hassan" />
-        <p class="hint">الأربع أسماء كلها بحروف إنجليزية، زي ما هي في الكلية.</p>
         <p class="field-err" id="e_full_name" hidden></p>
       </div>
 
       <div class="field">
         <label for="university_id">الـ ID <span class="req">*</span></label>
         <input id="university_id" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="24030314" />
-        <p class="hint">الـ ID بتاع الكلية (٨ أرقام)، أو إيميل الجامعة @iu.edu.eg لو مش فاكره.</p>
         <p class="field-err" id="e_university_id" hidden></p>
       </div>
 
@@ -136,18 +141,17 @@
       </div>
 
       <div class="field">
-        <label for="sessions_attended">عدد السيشنات اللي حضرتها <span class="req">*</span></label>
-        <div class="num-wrap">
-          <input id="sessions_attended" type="number" dir="ltr" inputmode="numeric" min="0" max="500" step="1" placeholder="3" />
-        </div>
-        <p class="hint">اكتب رقم صحيح — لو محضرتش ولا سيشن اكتب ٠.</p>
+        <fieldset class="session-group" id="sessions_group" aria-required="true" aria-describedby="e_sessions_attended">
+          <legend>السيشنات اللي حضرتها <span class="req">*</span></legend>
+          <label class="session-option"><input type="checkbox" name="sessions_attended" value="Vibe Coding with Google AI Tools" /><span>Vibe Coding with Google AI Tools</span></label>
+          <label class="session-option"><input type="checkbox" name="sessions_attended" value="How to Prepare for a Career at Google" /><span>How to Prepare for a Career at Google</span></label>
+        </fieldset>
         <p class="field-err" id="e_sessions_attended" hidden></p>
       </div>
 
       <div class="field">
         <label for="alt_account">لو دخلت من أكونت باسم مختلف اكتبه هنا <span class="opt">اختياري</span></label>
         <input id="alt_account" type="text" autocomplete="off" placeholder="مثلاً: اسمك على تليجرام أو الإيميل التاني" />
-        <p class="hint">اختياري — بيساعدنا نربط حضورك بحسابك لو سجلت في السيشنات باسم تاني.</p>
       </div>
 
       <button class="submit" id="go" type="submit">سجّل الحضور</button>
@@ -180,7 +184,7 @@
     university_id: document.getElementById('university_id'),
     faculty: document.getElementById('faculty'),
     university: document.getElementById('university'),
-    sessions_attended: document.getElementById('sessions_attended'),
+    sessions_attended: document.getElementById('sessions_group'),
     alt_account: document.getElementById('alt_account')
   };
   var errs = {
@@ -231,17 +235,19 @@
     var uni = el.university.value.trim();
     if(uni.length < 2){ setErr('university','اكتب اسم الجامعة.'); ok = false; firstBad = firstBad || el.university; }
 
-    var s = el.sessions_attended.value.trim();
-    if(s === ''){ setErr('sessions_attended','اكتب عدد السيشنات.'); ok = false; firstBad = firstBad || el.sessions_attended; }
-    else if(!/^\d+$/.test(s) || Number(s) > 500){ setErr('sessions_attended','اكتب رقم صحيح من ٠ لـ ٥٠٠.'); ok = false; firstBad = firstBad || el.sessions_attended; }
+    var selected = Array.prototype.slice.call(f.querySelectorAll('input[name="sessions_attended"]:checked'));
+    if(!selected.length){ setErr('sessions_attended','اختار سيشن واحدة على الأقل.'); ok = false; firstBad = firstBad || el.sessions_attended; }
 
-    if(!ok && firstBad){ firstBad.focus({preventScroll:false}); }
+    if(!ok && firstBad){
+      var focusTarget = firstBad === el.sessions_attended ? firstBad.querySelector('input') : firstBad;
+      focusTarget.focus({preventScroll:false});
+    }
     return ok ? {
       full_name: name,
       university_id: /^\d{8}$/.test(uid) ? uid : uid.toLowerCase(),
       faculty: fac,
       university: uni,
-      sessions_attended: Number(s),
+      sessions_attended: selected.map(function(input){ return input.value; }).join('، '),
       alt_account: el.alt_account.value.trim() || null
     } : null;
   }
