@@ -44,6 +44,24 @@
   .gate button{width:100%; margin-top:12px; height:48px; background:var(--navy); color:#fff; border-color:var(--navy)}
   .err{color:var(--red); font-weight:600; margin-top:10px}
   .tablewrap{background:#fff; border:1px solid var(--line); border-radius:16px; overflow:auto}
+  #reports{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0}
+  .report-card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; min-width:0}
+  .report-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  .report-head h2{font-size:16px; margin:0; line-height:1.45}
+  .report-summary{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0}
+  .report-summary span{background:#f3f6fa; border-radius:9px; padding:5px 9px; font-size:13px; font-weight:700}
+  .legend{display:flex; gap:12px; flex-wrap:wrap; color:var(--muted); font-size:12px; margin:10px 0}
+  .legend span{display:inline-flex; align-items:center; gap:5px}
+  .dot{display:inline-block; width:10px; height:10px; border-radius:50%}
+  .dot.strong{background:#34a853}.dot.uncertain{background:#f29900}.dot.none{background:#9aa5b1}
+  .report-table-wrap{overflow:auto; border:1px solid #eef2f7; border-radius:10px}
+  table.report-table{width:100%; min-width:620px; border-collapse:collapse}
+  .report-table th,.report-table td{padding:8px; text-align:right; border-bottom:1px solid #eef2f7; vertical-align:middle}
+  .report-table th{position:static; background:#f8fafd; color:var(--muted); font-size:12px}
+  .report-table td{font-size:13px}
+  .status-strong{color:#188038;font-weight:700}.status-uncertain{color:#b76500;font-weight:700}.status-manual{color:#1967d2;font-weight:700}.status-none{color:#687382}
+  .match-select{max-width:240px; padding:5px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:12px; background:#fff}
+  @media(max-width:760px){#reports{grid-template-columns:1fr}.report-card{padding:13px}.report-head{display:block}.report-head button{margin-top:10px}}
   table{width:100%; border-collapse:collapse; min-width:820px}
   th,td{padding:11px 12px; text-align:right; border-bottom:1px solid #eef2f7; vertical-align:top}
   th{background:#f8fafd; font-size:13px; color:var(--muted); font-weight:700; position:sticky; top:0}
@@ -82,6 +100,12 @@
       <button id="csv" type="button" class="primary">تنزيل CSV</button>
       <button id="copy" type="button">نسخ الإيميلات/الـ IDs</button>
     </div>
+    <div class="legend" aria-label="مفتاح ألوان المطابقة">
+      <span><i class="dot strong"></i> مطابقة قوية</span>
+      <span><i class="dot uncertain"></i> اقتراح يحتاج مراجعة</span>
+      <span><i class="dot none"></i> بدون مرشح</span>
+    </div>
+    <div id="reports" aria-live="polite"></div>
     <div class="tablewrap">
       <table>
         <thead>
@@ -98,171 +122,7 @@
 
 <div class="toast"><span id="toast"></span></div>
 
-<script>
-(function(){
-  var SUPA_URL = 'https://gpazetxhwmmkrxhyuoij.supabase.co';
-  var SUPA_KEY = 'sb_publishable_LVHdcQJCTkGnDZwJ0ivozg_Hgt_fp2O';
-
-  var gate = document.getElementById('gate');
-  var app = document.getElementById('app');
-  var gateErr = document.getElementById('gateErr');
-  var keyInput = document.getElementById('key');
-  var tbody = document.getElementById('rows');
-  var empty = document.getElementById('empty');
-  var countEl = document.getElementById('count');
-  var toastEl = document.getElementById('toast');
-
-  var adminKey = '';
-  var rows = [];
-  var timer = null;
-
-  function toast(msg){
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
-    setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
-  }
-
-  function hashKey(){
-    var h = location.hash.replace(/^#/, '');
-    return new URLSearchParams(h).get('k') || '';
-  }
-
-  function esc(s){
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
-      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-    });
-  }
-
-  function when(iso){
-    try{
-      var d = new Date(iso);
-      return d.toLocaleString('ar-EG', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
-    }catch(e){ return ''; }
-  }
-
-  async function rpc(fn, body){
-    var r = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, {
-      method: 'POST',
-      headers: {
-        apikey: SUPA_KEY,
-        Authorization: 'Bearer ' + SUPA_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(body)
-    });
-    if(!r.ok) throw new Error('rpc ' + fn + ' ' + r.status);
-    return r.json();
-  }
-
-  function render(){
-    countEl.textContent = rows.length;
-    if(!rows.length){ tbody.innerHTML = ''; empty.hidden = false; return; }
-    empty.hidden = true;
-    tbody.innerHTML = rows.map(function(r, i){
-      return '<tr>' +
-        '<td class="muted">' + (i + 1) + '</td>' +
-        '<td><b>' + esc(r.full_name) + '</b></td>' +
-        '<td class="ltr">' + esc(r.university_id) + '</td>' +
-        '<td>' + esc(r.faculty) + '</td>' +
-        '<td>' + esc(r.university) + '</td>' +
-        '<td><span class="pill">' + esc(r.sessions_attended) + '</span></td>' +
-        '<td>' + (r.alt_account ? esc(r.alt_account) : '<span class="muted">—</span>') + '</td>' +
-        '<td class="muted">' + esc(when(r.created_at)) + '</td>' +
-        '<td><button class="del" data-id="' + esc(r.id) + '" type="button">حذف</button></td>' +
-      '</tr>';
-    }).join('');
-  }
-
-  async function load(){
-    rows = await rpc('attendance_admin_list', { k: adminKey });
-    render();
-    document.getElementById('stamp').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});
-  }
-
-  async function open(k){
-    gateErr.hidden = true;
-    try{
-      var ok = await rpc('attendance_admin_ok', { k: k });
-      if(ok !== true){
-        gateErr.textContent = 'المفتاح مش صح.';
-        gateErr.hidden = false;
-        return;
-      }
-      rows = await rpc('attendance_admin_list', { k: k });
-      adminKey = k;
-      gate.hidden = true;
-      app.hidden = false;
-      render();
-      clearInterval(timer);
-      timer = setInterval(function(){ load().catch(function(){}); }, 60000);
-      if(location.hash.indexOf('k=') === -1){
-        history.replaceState(null, '', location.pathname + '#k=' + encodeURIComponent(k));
-      }
-    }catch(e){
-      gateErr.textContent = 'النت قطع. جرّب تاني.';
-      gateErr.hidden = false;
-    }
-  }
-
-  document.getElementById('open').addEventListener('click', function(){
-    var k = keyInput.value.trim();
-    if(k) open(k);
-  });
-  keyInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') document.getElementById('open').click(); });
-  document.getElementById('refresh').addEventListener('click', function(){ load().then(function(){ toast('اتحدّث'); }).catch(function(){ toast('مش عارفين نحدّث'); }); });
-
-  document.getElementById('csv').addEventListener('click', function(){
-    if(!rows.length){ toast('مفيش بيانات'); return; }
-    var head = ['الاسم', 'ID', 'الكلية', 'الجامعة', 'السيشنات اللي حضرها', 'أكونت مختلف', 'وقت التسجيل'];
-    var lines = [head.join(',')];
-    rows.forEach(function(r){
-      var cells = [r.full_name, r.university_id, r.faculty, r.university, r.sessions_attended, r.alt_account || '', new Date(r.created_at).toLocaleString('ar-EG')];
-      lines.push(cells.map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','));
-    });
-    var blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'attendance-gdgoc-' + new Date().toISOString().slice(0, 10) + '.csv';
-    a.click();
-    URL.revokeObjectURL(a.href);
-  });
-
-  document.getElementById('copy').addEventListener('click', async function(){
-    var text = rows.map(function(r){ return r.university_id; }).join('\n');
-    try{ await navigator.clipboard.writeText(text); toast('اتنسخ'); }
-    catch(e){ prompt('انسخ من هنا:', text); }
-  });
-
-  tbody.addEventListener('click', async function(e){
-    var btn = e.target.closest('.del');
-    if(!btn) return;
-    var id = btn.getAttribute('data-id');
-    if(btn.getAttribute('data-armed') !== '1'){
-      btn.setAttribute('data-armed', '1');
-      btn.textContent = 'تأكيد الحذف؟';
-      setTimeout(function(){
-        if(btn.getAttribute('data-armed') === '1'){
-          btn.removeAttribute('data-armed');
-          btn.textContent = 'حذف';
-        }
-      }, 4000);
-      return;
-    }
-    btn.disabled = true;
-    try{
-      await rpc('attendance_admin_delete', { k: adminKey, rid: Number(id) });
-      rows = rows.filter(function(r){ return String(r.id) !== String(id); });
-      render();
-      toast('اتحذف');
-    }catch(err){
-      btn.disabled = false;
-      toast('مش عارفين نحذف');
-    }
-  });
-
-  var k0 = hashKey();
-  if(k0) open(k0);
-})();
-</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<script src="admin.js" defer></script>
 </body>
 </html>
