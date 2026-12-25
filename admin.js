@@ -247,24 +247,9 @@
       }else{
         const match=state.assignments[rowIndex-1];
         const idCell=cells[1].cloneNode(true);
-        const color=!match?null:(match.strong||match.manual?'188038':'F29900');
-        setCellText(idCell,match?match.id:'',1500,color,false);tr.appendChild(idCell);
+        setCellText(idCell,match?match.id:'',1500,null,false);tr.appendChild(idCell);
       }
     });
-    const body=doc.getElementsByTagNameNS(W,'body')[0];
-    if(body&&Array.from(body.children).includes(table)){
-      const p=doc.createElementNS(W,'w:p');
-      const pPr=doc.createElementNS(W,'w:pPr');
-      const jc=doc.createElementNS(W,'w:jc');jc.setAttributeNS(W,'w:val','right');pPr.appendChild(jc);
-      pPr.appendChild(doc.createElementNS(W,'w:bidi'));p.appendChild(pPr);
-      const run=doc.createElementNS(W,'w:r');
-      const rPr=doc.createElementNS(W,'w:rPr');
-      const color=doc.createElementNS(W,'w:color');color.setAttributeNS(W,'w:val','F29900');rPr.appendChild(color);
-      const size=doc.createElementNS(W,'w:sz');size.setAttributeNS(W,'w:val','18');rPr.appendChild(size);
-      run.appendChild(rPr);
-      const text=doc.createElementNS(W,'w:t');text.textContent='المعرّفات باللون البرتقالي اقتراحات تحتاج مراجعة';run.appendChild(text);
-      p.appendChild(run);body.insertBefore(p,table);
-    }
     return new XMLSerializer().serializeToString(doc);
   }
   async function downloadReport(session){
