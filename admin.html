@@ -50,6 +50,8 @@
   #reports{display:block; margin:0 0 14px}
   .report-card{background:#fff; border:1px solid var(--line); border-radius:0 0 16px 16px; padding:16px; min-width:0}
   .report-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  .report-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .report-actions .download-answers{background:#fff; color:var(--navy); border-color:var(--navy)}
   .report-head h2{font-size:16px; margin:0; line-height:1.45}
   .report-summary{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0}
   .report-summary span{background:#f3f6fa; border-radius:9px; padding:5px 9px; font-size:13px; font-weight:700}
@@ -67,7 +69,7 @@
   .registrations{margin-top:14px}
   .registrations summary{cursor:pointer; background:#fff; border:1px solid var(--line); border-radius:11px; padding:10px 14px; font-weight:700}
   .registrations[open] summary{border-radius:11px 11px 0 0; margin-bottom:0}
-  @media(max-width:760px){.report-card{padding:13px}.report-head{display:block}.report-head button{margin-top:10px}.session-tab{min-width:100%;border-radius:10px}}
+  @media(max-width:760px){.report-card{padding:13px}.report-head{display:block}.report-actions{margin-top:10px}.report-head button{margin-top:0}.session-tab{min-width:100%;border-radius:10px}}
   table{width:100%; border-collapse:collapse; min-width:820px}
   th,td{padding:11px 12px; text-align:right; border-bottom:1px solid #eef2f7; vertical-align:top}
   th{background:#f8fafd; font-size:13px; color:var(--muted); font-weight:700; position:sticky; top:0}
@@ -133,6 +135,6 @@
 <div class="toast"><span id="toast"></span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-<script src="admin.js?v=black-ids-20261226" defer></script>
+<script src="admin.js?v=session-answers-20261226" defer></script>
 </body>
 </html>

@@ -155,7 +155,8 @@
     const state=reportState[activeSession];
     let matched=0,uncertain=0;
     Object.values(state.assignments).forEach(function(m){if(m){matched++;if(!m.strong&&!m.manual)uncertain++;}});
-    const btn=asset.session_id==='vibe'?'تقرير الفايب كودينج':'تقرير How to Get a Job at Google';
+    const reportBtn=asset.session_id==='vibe'?'تقرير الفايب كودينج':'تقرير How to Get a Job at Google';
+    const answersBtn=asset.session_id==='vibe'?'تنزيل إجابات الفايب كودينج':'تنزيل إجابات سيشن جوجل';
     const body=asset.roster.map(function(name,index){
       const match=state.assignments[index];
       const status=statusFor(match);
@@ -171,7 +172,7 @@
       const options='<option value="__auto__" '+(selected==='__auto__'?'selected':'')+'>'+esc(autoLabel)+'</option><option value="__none__" '+(selected==='__none__'?'selected':'')+'>بدون ID</option>'+candidateOptions;
       return '<tr><td>'+String(index+1)+'</td><td>'+esc(name)+'</td><td class="ltr '+status[0]+'">'+esc(id||'—')+'</td><td class="'+status[0]+'">'+esc(status[1])+(match&&!match.manual?' · '+Math.round(match.score*100)+'%':'')+'</td><td><select class="match-select" data-session="'+esc(asset.session_id)+'" data-index="'+index+'" aria-label="تصحيح مطابقة '+esc(name)+'">'+options+'</select></td></tr>';
     }).join('');
-    reportsEl.innerHTML='<section class="report-card"><div class="report-head"><div><h2>'+esc(asset.title)+'</h2><div class="muted">'+esc(asset.event_date)+' · '+asset.roster.length+' اسم</div></div><button type="button" class="primary download-report" data-session="'+esc(asset.session_id)+'">'+esc(btn)+'</button></div><div class="report-summary"><span>لهم ID: '+matched+'</span><span>بدون ID: '+(asset.roster.length-matched)+'</span><span>اقتراحات غير مؤكدة: '+uncertain+'</span></div><div class="report-table-wrap"><table class="report-table"><thead><tr><th>#</th><th>الاسم في التقرير</th><th>ID المقترح</th><th>الحالة</th><th>تصحيح يدوي</th></tr></thead><tbody>'+body+'</tbody></table></div></section>';
+    reportsEl.innerHTML='<section class="report-card"><div class="report-head"><div><h2>'+esc(asset.title)+'</h2><div class="muted">'+esc(asset.event_date)+' · '+asset.roster.length+' اسم</div></div><div class="report-actions"><button type="button" class="primary download-report" data-session="'+esc(asset.session_id)+'">'+esc(reportBtn)+'</button><button type="button" class="download-answers" data-session="'+esc(asset.session_id)+'">'+esc(answersBtn)+'</button></div></div><div class="report-summary"><span>لهم ID: '+matched+'</span><span>بدون ID: '+(asset.roster.length-matched)+'</span><span>اقتراحات غير مؤكدة: '+uncertain+'</span></div><div class="report-table-wrap"><table class="report-table"><thead><tr><th>#</th><th>الاسم في التقرير</th><th>ID المقترح</th><th>الحالة</th><th>تصحيح يدوي</th></tr></thead><tbody>'+body+'</tbody></table></div></section>';
   }
   function render(){renderRows();renderReports();}
   async function load(){
@@ -270,6 +271,29 @@
     setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
   }
 
+  function downloadAnswers(session){
+    const state=reportState[session];
+    if(!state) throw new Error('إجابات السيشن لسه بتجهز');
+    const sessionRows=rows.filter(function(r){return sessionsFor(r).includes(state.asset.title);});
+    const headers=['الاسم','ID','الكلية','الجامعة','أكونت مختلف','وقت التسجيل'];
+    function csvCell(value){
+      let s=String(value==null?'':value);
+      if(/^[\s\u0000-\u001f]*[=+\-@]/.test(s)) s="'"+s;
+      return '"'+s.replace(/"/g,'""')+'"';
+    }
+    const lines=[headers.map(csvCell).join(',')];
+    sessionRows.forEach(function(r){
+      const values=[r.full_name,r.university_id,r.faculty,r.university,r.alt_account||'',new Date(r.created_at).toLocaleString('ar-EG')];
+      lines.push(values.map(csvCell).join(','));
+    });
+    const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    const base=session==='vibe'?'Vibe Coding registrations':'Career at Google registrations';
+    a.download=base+' - '+state.asset.event_date+'.csv';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  }
+
   document.getElementById('open').addEventListener('click',function(){const k=keyInput.value.trim();if(k)open(k);});
   keyInput.addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('open').click();});
   document.getElementById('refresh').addEventListener('click',function(){load().then(()=>toast('اتحدّثت البيانات')).catch(()=>toast('مش عارفين نحدّث'));});
@@ -298,10 +322,14 @@
     if(!manualChoices[s])manualChoices[s]={};manualChoices[s][i]=select.value;renderReports();
   });
   reportsEl.addEventListener('click',async function(e){
-    const btn=e.target.closest('.download-report');if(!btn)return;
+    const reportBtn=e.target.closest('.download-report');
+    const answersBtn=e.target.closest('.download-answers');
+    const btn=reportBtn||answersBtn;if(!btn)return;
     const s=btn.getAttribute('data-session');btn.disabled=true;
-    try{await downloadReport(s);toast('تم تنزيل التقرير');}
-    catch(err){toast(err&&err.message?err.message:'تعذر تنزيل التقرير');}
+    try{
+      if(answersBtn){downloadAnswers(s);toast('تم تنزيل إجابات السيشن');}
+      else{await downloadReport(s);toast('تم تنزيل التقرير');}
+    }catch(err){toast(err&&err.message?err.message:'تعذر تنزيل الملف');}
     finally{btn.disabled=false;}
   });
   const k0=hashKey();if(k0)open(k0);
