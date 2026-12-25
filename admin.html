@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0b1f3a" />
+<title>حضور السيشنات — لوحة المتابعة</title>
+<style>
+  :root{
+    --navy:#0b1f3a; --ink:#0f172a; --muted:#5b6b82; --line:#dbe3ee;
+    --blue:#4285F4; --red:#EA4335; --yellow:#FBBC04; --green:#34A853;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:#f4f7fb; color:var(--ink); min-height:100dvh;
+    font:15px/1.6 "Segoe UI", Tahoma, "Noto Naskh Arabic", Arial, sans-serif;
+  }
+  header{
+    background:var(--navy); color:#fff; padding:16px 18px;
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  .dots{display:grid; grid-template-columns:1fr 1fr; gap:3px; width:26px; height:26px}
+  .dots span{border-radius:50%}
+  .dots .b{background:var(--blue)} .dots .r{background:var(--red)}
+  .dots .y{background:var(--yellow)} .dots .g{background:var(--green)}
+  header h1{font-size:17px; margin:0; font-weight:700}
+  header .tag{margin-inline-start:auto; background:rgba(255,255,255,.14); border-radius:999px; padding:4px 12px; font-size:13px}
+  main{padding:18px; max-width:1100px; margin:0 auto}
+  .bar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+  button, .btn{
+    font:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:11px; padding:9px 14px; font-weight:600;
+  }
+  button.primary{background:var(--navy); color:#fff; border-color:var(--navy)}
+  button:active{transform:translateY(1px)}
+  .stat{background:#fff; border:1px solid var(--line); border-radius:11px; padding:8px 14px; font-weight:700}
+  .stat b{color:var(--blue); font-size:18px}
+  .gate{background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px; max-width:460px; margin:40px auto}
+  .gate label{display:block; font-weight:700; margin-bottom:8px}
+  .gate input{width:100%; height:48px; padding:0 13px; font-size:15px; border:1.5px solid var(--line); border-radius:12px; outline:none}
+  .gate input:focus{border-color:var(--blue)}
+  .gate button{width:100%; margin-top:12px; height:48px; background:var(--navy); color:#fff; border-color:var(--navy)}
+  .err{color:var(--red); font-weight:600; margin-top:10px}
+  .tablewrap{background:#fff; border:1px solid var(--line); border-radius:16px; overflow:auto}
+  table{width:100%; border-collapse:collapse; min-width:820px}
+  th,td{padding:11px 12px; text-align:right; border-bottom:1px solid #eef2f7; vertical-align:top}
+  th{background:#f8fafd; font-size:13px; color:var(--muted); font-weight:700; position:sticky; top:0}
+  td{font-size:14px}
+  tr:last-child td{border-bottom:0}
+  .ltr{direction:ltr; text-align:left; font-variant-numeric:tabular-nums}
+  .pill{background:#eef3fa; border-radius:999px; padding:2px 10px; font-weight:700; font-size:13px}
+  .del{color:var(--red); border-color:#f6c9c4; background:#fdeceb; padding:5px 10px; font-size:13px; border-radius:9px}
+  .empty{padding:40px 20px; text-align:center; color:var(--muted)}
+  .muted{color:var(--muted); font-size:12.5px}
+  .toast{position:fixed; inset-inline:0; bottom:18px; display:flex; justify-content:center; pointer-events:none}
+  .toast span{background:var(--navy); color:#fff; padding:10px 18px; border-radius:999px; font-weight:600; font-size:14px; opacity:0; transition:opacity .2s}
+  .toast span.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="dots" aria-hidden="true"><span class="b"></span><span class="r"></span><span class="y"></span><span class="g"></span></div>
+  <h1>حضور السيشنات — GDG On Campus</h1>
+  <div class="tag" id="stamp">لوحة المتابعة</div>
+</header>
+
+<main>
+  <section class="gate" id="gate">
+    <label for="key">مفتاح اللوحة</label>
+    <input id="key" type="password" placeholder="الصق المفتاح هنا" autocomplete="off" dir="ltr" />
+    <button id="open" type="button">افتح اللوحة</button>
+    <p class="err" id="gateErr" hidden></p>
+    <p class="muted">المفتاح موجود في اللينك اللي معاك بعد <code>#k=</code>. لو مش لاقيه، هات اللينك كامل.</p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="bar">
+      <div class="stat">عدد المسجلين: <b id="count">0</b></div>
+      <button id="refresh" type="button">تحديث</button>
+      <button id="csv" type="button" class="primary">تنزيل CSV</button>
+      <button id="copy" type="button">نسخ الإيميلات/الـ IDs</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>الاسم</th><th>ID</th><th>الكلية</th><th>الجامعة</th><th>سيشنات</th><th>أكونت مختلف</th><th>وقت التسجيل</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>مفيش تسجيلات لسه. أول ما حد يسجّل هيظهر هنا.</div>
+    </div>
+  </section>
+</main>
+
+<div class="toast"><span id="toast"></span></div>
+
+<script>
+(function(){
+  var SUPA_URL = 'https://gpazetxhwmmkrxhyuoij.supabase.co';
+  var SUPA_KEY = 'sb_publishable_LVHdcQJCTkGnDZwJ0ivozg_Hgt_fp2O';
+
+  var gate = document.getElementById('gate');
+  var app = document.getElementById('app');
+  var gateErr = document.getElementById('gateErr');
+  var keyInput = document.getElementById('key');
+  var tbody = document.getElementById('rows');
+  var empty = document.getElementById('empty');
+  var countEl = document.getElementById('count');
+  var toastEl = document.getElementById('toast');
+
+  var adminKey = '';
+  var rows = [];
+  var timer = null;
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
+  }
+
+  function hashKey(){
+    var h = location.hash.replace(/^#/, '');
+    return new URLSearchParams(h).get('k') || '';
+  }
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function when(iso){
+    try{
+      var d = new Date(iso);
+      return d.toLocaleString('ar-EG', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+    }catch(e){ return ''; }
+  }
+
+  async function rpc(fn, body){
+    var r = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: {
+        apikey: SUPA_KEY,
+        Authorization: 'Bearer ' + SUPA_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+    if(!r.ok) throw new Error('rpc ' + fn + ' ' + r.status);
+    return r.json();
+  }
+
+  function render(){
+    countEl.textContent = rows.length;
+    if(!rows.length){ tbody.innerHTML = ''; empty.hidden = false; return; }
+    empty.hidden = true;
+    tbody.innerHTML = rows.map(function(r, i){
+      return '<tr>' +
+        '<td class="muted">' + (i + 1) + '</td>' +
+        '<td><b>' + esc(r.full_name) + '</b></td>' +
+        '<td class="ltr">' + esc(r.university_id) + '</td>' +
+        '<td>' + esc(r.faculty) + '</td>' +
+        '<td>' + esc(r.university) + '</td>' +
+        '<td><span class="pill">' + esc(r.sessions_attended) + '</span></td>' +
+        '<td>' + (r.alt_account ? esc(r.alt_account) : '<span class="muted">—</span>') + '</td>' +
+        '<td class="muted">' + esc(when(r.created_at)) + '</td>' +
+        '<td><button class="del" data-id="' + esc(r.id) + '" type="button">حذف</button></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  async function load(){
+    rows = await rpc('attendance_admin_list', { k: adminKey });
+    render();
+    document.getElementById('stamp').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});
+  }
+
+  async function open(k){
+    gateErr.hidden = true;
+    try{
+      var test = await rpc('attendance_admin_list', { k: k });
+      if(!Array.isArray(test)) throw new Error('bad');
+      if(test.length === 0){
+        // an empty list can mean a wrong key; check with a deliberately bad key to compare is not possible,
+        // so accept it: the page still works once someone submits.
+      }
+      adminKey = k;
+      rows = test;
+      gate.hidden = true;
+      app.hidden = false;
+      render();
+      clearInterval(timer);
+      timer = setInterval(function(){ load().catch(function(){}); }, 60000);
+      if(location.hash.indexOf('k=') === -1){
+        history.replaceState(null, '', location.pathname + '#k=' + encodeURIComponent(k));
+      }
+    }catch(e){
+      gateErr.textContent = 'المفتاح مش صح أو النت قطع.';
+      gateErr.hidden = false;
+    }
+  }
+
+  document.getElementById('open').addEventListener('click', function(){
+    var k = keyInput.value.trim();
+    if(k) open(k);
+  });
+  keyInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') document.getElementById('open').click(); });
+  document.getElementById('refresh').addEventListener('click', function(){ load().then(function(){ toast('اتحدّث'); }).catch(function(){ toast('مش عارفين نحدّث'); }); });
+
+  document.getElementById('csv').addEventListener('click', function(){
+    if(!rows.length){ toast('مفيش بيانات'); return; }
+    var head = ['الاسم', 'ID', 'الكلية', 'الجامعة', 'عدد السيشنات', 'أكونت مختلف', 'وقت التسجيل'];
+    var lines = [head.join(',')];
+    rows.forEach(function(r){
+      var cells = [r.full_name, r.university_id, r.faculty, r.university, r.sessions_attended, r.alt_account || '', new Date(r.created_at).toLocaleString('ar-EG')];
+      lines.push(cells.map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','));
+    });
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'attendance-gdgoc-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  document.getElementById('copy').addEventListener('click', async function(){
+    var text = rows.map(function(r){ return r.university_id; }).join('\n');
+    try{ await navigator.clipboard.writeText(text); toast('اتنسخ'); }
+    catch(e){ prompt('انسخ من هنا:', text); }
+  });
+
+  tbody.addEventListener('click', async function(e){
+    var btn = e.target.closest('.del');
+    if(!btn) return;
+    var id = btn.getAttribute('data-id');
+    if(!confirm('تحذف التسجيل ده؟')) return;
+    btn.disabled = true;
+    try{
+      await rpc('attendance_admin_delete', { k: adminKey, rid: Number(id) });
+      rows = rows.filter(function(r){ return String(r.id) !== String(id); });
+      render();
+      toast('اتحذف');
+    }catch(err){
+      btn.disabled = false;
+      toast('مش عارفين نحذف');
+    }
+  });
+
+  var k0 = hashKey();
+  if(k0) open(k0);
+})();
+</script>
+</body>
+</html>
