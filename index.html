@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1f3a" />
+<title>تسجيل الحضور — GDG On Campus · Innovation University</title>
+<meta name="description" content="تسجيل حضور سيشنات GDG On Campus — Innovation University" />
+<style>
+  :root{
+    --navy:#0b1f3a; --navy-2:#16375f; --ink:#0f172a; --muted:#5b6b82;
+    --line:#dbe3ee; --card:#ffffff;
+    --blue:#4285F4; --red:#EA4335; --yellow:#FBBC04; --green:#34A853;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100dvh;
+    background:
+      radial-gradient(1100px 520px at 50% -180px, #1c4579 0%, rgba(28,69,121,0) 70%),
+      var(--navy);
+    color:var(--ink);
+    font:16px/1.65 "Segoe UI", Tahoma, "Noto Naskh Arabic", Arial, sans-serif;
+    padding:20px 14px 32px;
+    display:flex; flex-direction:column; align-items:center;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{width:100%; max-width:560px}
+
+  .brand{display:flex; align-items:center; gap:12px; padding:2px 4px 16px}
+  .dots{display:grid; grid-template-columns:1fr 1fr; gap:4px; width:34px; height:34px; flex:0 0 auto}
+  .dots span{border-radius:50%; display:block}
+  .dots .b{background:var(--blue)} .dots .r{background:var(--red)}
+  .dots .y{background:var(--yellow)} .dots .g{background:var(--green)}
+  .brand-txt{line-height:1.25}
+  .brand-txt .org{color:#fff; font-weight:700; font-size:17px; letter-spacing:.2px}
+  .brand-txt .uni{color:#9fb6d6; font-size:13px}
+
+  .card{
+    background:var(--card); border-radius:20px; padding:22px 18px 20px;
+    box-shadow:0 18px 40px rgba(4,14,30,.35), 0 2px 0 rgba(255,255,255,.6) inset;
+  }
+  h1{margin:0 0 6px; font-size:24px; line-height:1.35; letter-spacing:-.2px}
+  .sub{margin:0 0 18px; color:var(--muted); font-size:14.5px}
+
+  .field{margin:0 0 16px}
+  label{display:block; font-weight:700; font-size:15px; margin-bottom:6px}
+  .req{color:var(--red); font-weight:700}
+  .opt{color:var(--muted); font-weight:600; font-size:12.5px; background:#eef3fa; border-radius:999px; padding:2px 9px; margin-inline-start:6px}
+  input[type=text],input[type=number]{
+    width:100%; height:50px; padding:0 14px; font-size:16px; color:var(--ink);
+    background:#fbfdff; border:1.5px solid var(--line); border-radius:13px; outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input::placeholder{color:#9aa9bd}
+  input:focus{border-color:var(--blue); box-shadow:0 0 0 4px rgba(66,133,244,.15)}
+  input.bad{border-color:var(--red); box-shadow:0 0 0 4px rgba(234,67,53,.12)}
+  .hint{margin:6px 2px 0; color:var(--muted); font-size:12.8px; line-height:1.55}
+  .field-err{margin:6px 2px 0; color:var(--red); font-size:13px; font-weight:600}
+  .num-wrap{display:flex; align-items:center; gap:10px}
+  .num-wrap input{max-width:140px; text-align:center; font-weight:700}
+
+  button{font-family:inherit}
+  .submit{
+    width:100%; height:54px; margin-top:6px; border:0; border-radius:14px; cursor:pointer;
+    background:linear-gradient(180deg,var(--navy-2),var(--navy)); color:#fff;
+    font-size:17px; font-weight:700; letter-spacing:.2px;
+    box-shadow:0 10px 22px rgba(11,31,58,.28);
+  }
+  .submit:active{transform:translateY(1px)}
+  .submit[disabled]{opacity:.65; cursor:default}
+  .form-err{
+    margin:12px 0 0; padding:11px 13px; border-radius:12px; font-size:14px; font-weight:600;
+    background:#fdeceb; color:#a5271c; border:1px solid #f6c9c4;
+  }
+
+  .done{text-align:center; padding:8px 2px 2px}
+  .tick{
+    width:66px; height:66px; margin:6px auto 14px; border-radius:50%;
+    background:rgba(52,168,83,.12); color:var(--green); font-size:34px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    border:2px solid rgba(52,168,83,.35);
+  }
+  .done h2{margin:0 0 8px; font-size:21px}
+  .done p{margin:0 0 18px; color:var(--muted); font-size:15px}
+  .done b{color:var(--ink)}
+  .ghost{
+    background:#eef3fa; color:var(--navy); border:0; border-radius:13px;
+    height:48px; padding:0 22px; font-size:15px; font-weight:700; cursor:pointer;
+  }
+
+  .foot{margin:16px 4px 0; text-align:center; color:#8ba4c6; font-size:12.5px; line-height:1.7}
+  .foot a{color:#b9cdea; text-decoration:none}
+  @media (max-width:380px){ h1{font-size:21px} .card{padding:18px 14px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="dots" aria-hidden="true"><span class="b"></span><span class="r"></span><span class="y"></span><span class="g"></span></div>
+    <div class="brand-txt">
+      <div class="org">GDG On Campus</div>
+      <div class="uni">Innovation University</div>
+    </div>
+  </div>
+
+  <main class="card">
+    <form id="f" novalidate>
+      <h1>تسجيل الحضور</h1>
+      <p class="sub">اكتب بياناتك عشان نحسب حضورك في سيشنات الفصل. دقيقة واحدة وخلاص.</p>
+
+      <div class="field">
+        <label for="full_name">الاسم رباعي بالإنجليزي <span class="req">*</span></label>
+        <input id="full_name" type="text" dir="ltr" autocomplete="name" autocapitalize="words" placeholder="Merhan Medhat Abdalla Hassan" />
+        <p class="hint">الأربع أسماء كلها بحروف إنجليزية، زي ما هي في الكلية.</p>
+        <p class="field-err" id="e_full_name" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="university_id">الـ ID <span class="req">*</span></label>
+        <input id="university_id" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="24030314" />
+        <p class="hint">الـ ID بتاع الكلية (٨ أرقام)، أو إيميل الجامعة @iu.edu.eg لو مش فاكره.</p>
+        <p class="field-err" id="e_university_id" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="faculty">الكلية <span class="req">*</span></label>
+        <input id="faculty" type="text" autocomplete="organization" placeholder="Faculty of Computer Science and Information Technology" />
+        <p class="field-err" id="e_faculty" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="university">الجامعة <span class="req">*</span></label>
+        <input id="university" type="text" autocomplete="organization" placeholder="Innovation University" />
+        <p class="field-err" id="e_university" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="sessions_attended">عدد السيشنات اللي حضرتها <span class="req">*</span></label>
+        <div class="num-wrap">
+          <input id="sessions_attended" type="number" dir="ltr" inputmode="numeric" min="0" max="500" step="1" placeholder="3" />
+        </div>
+        <p class="hint">اكتب رقم صحيح — لو محضرتش ولا سيشن اكتب ٠.</p>
+        <p class="field-err" id="e_sessions_attended" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="alt_account">لو دخلت من أكونت باسم مختلف اكتبه هنا <span class="opt">اختياري</span></label>
+        <input id="alt_account" type="text" autocomplete="off" placeholder="مثلاً: اسمك على تليجرام أو الإيميل التاني" />
+        <p class="hint">اختياري — بيساعدنا نربط حضورك بحسابك لو سجلت في السيشنات باسم تاني.</p>
+      </div>
+
+      <button class="submit" id="go" type="submit">سجّل الحضور</button>
+      <p class="form-err" id="formErr" hidden></p>
+    </form>
+
+    <section class="done" id="done" hidden>
+      <div class="tick">✓</div>
+      <h2>تم تسجيل حضورك</h2>
+      <p>شكراً <b id="doneName"></b> — بياناتك وصلت لفريق GDG. لو محتاج تعدّل حاجة كلّمنا في الفصل.</p>
+      <button class="ghost" id="again" type="button">سجّل حد تاني</button>
+    </section>
+  </main>
+
+  <p class="foot">GDG On Campus · Innovation University<br/>البيانات بتستخدم لحساب الحضور بس.</p>
+</div>
+
+<script>
+(function(){
+  var SUPA_URL = 'https://gpazetxhwmmkrxhyuoij.supabase.co';
+  var SUPA_KEY = 'sb_publishable_LVHdcQJCTkGnDZwJ0ivozg_Hgt_fp2O';
+
+  var f = document.getElementById('f');
+  var go = document.getElementById('go');
+  var formErr = document.getElementById('formErr');
+  var doneBox = document.getElementById('done');
+
+  var el = {
+    full_name: document.getElementById('full_name'),
+    university_id: document.getElementById('university_id'),
+    faculty: document.getElementById('faculty'),
+    university: document.getElementById('university'),
+    sessions_attended: document.getElementById('sessions_attended'),
+    alt_account: document.getElementById('alt_account')
+  };
+  var errs = {
+    full_name: document.getElementById('e_full_name'),
+    university_id: document.getElementById('e_university_id'),
+    faculty: document.getElementById('e_faculty'),
+    university: document.getElementById('e_university'),
+    sessions_attended: document.getElementById('e_sessions_attended')
+  };
+
+  function setErr(key, msg){
+    var box = errs[key], input = el[key];
+    if(!box) return;
+    if(msg){ box.textContent = msg; box.hidden = false; input.classList.add('bad'); }
+    else { box.hidden = true; box.textContent = ''; input.classList.remove('bad'); }
+  }
+  function clearAll(){
+    Object.keys(errs).forEach(function(k){ setErr(k, ''); });
+    formErr.hidden = true;
+    formErr.textContent = '';
+  }
+
+  Object.keys(el).forEach(function(k){
+    el[k].addEventListener('input', function(){ if(errs[k]) setErr(k, ''); });
+  });
+
+  var EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  var LATIN = /^[A-Za-z][A-Za-z'.\-\s]*$/;
+
+  function validate(){
+    clearAll();
+    var ok = true;
+    var firstBad = null;
+
+    var name = el.full_name.value.trim().replace(/\s+/g, ' ');
+    var words = name ? name.split(' ') : [];
+    if(!name){ setErr('full_name','اكتب اسمك رباعي.'); ok = false; firstBad = firstBad || el.full_name; }
+    else if(words.length < 4){ setErr('full_name','لازم أربع أسماء — مثال: Merhan Medhat Abdalla Hassan.'); ok = false; firstBad = firstBad || el.full_name; }
+    else if(!LATIN.test(name)){ setErr('full_name','الاسم بحروف إنجليزية بس.'); ok = false; firstBad = firstBad || el.full_name; }
+
+    var uid = el.university_id.value.trim();
+    if(!uid){ setErr('university_id','اكتب الـ ID بتاعك.'); ok = false; firstBad = firstBad || el.university_id; }
+    else if(!/^\d{8}$/.test(uid) && !EMAIL.test(uid)){ setErr('university_id','الـ ID ٨ أرقام، أو إيميل زي name@iu.edu.eg.'); ok = false; firstBad = firstBad || el.university_id; }
+
+    var fac = el.faculty.value.trim();
+    if(fac.length < 2){ setErr('faculty','اكتب اسم الكلية.'); ok = false; firstBad = firstBad || el.faculty; }
+
+    var uni = el.university.value.trim();
+    if(uni.length < 2){ setErr('university','اكتب اسم الجامعة.'); ok = false; firstBad = firstBad || el.university; }
+
+    var s = el.sessions_attended.value.trim();
+    if(s === ''){ setErr('sessions_attended','اكتب عدد السيشنات.'); ok = false; firstBad = firstBad || el.sessions_attended; }
+    else if(!/^\d+$/.test(s) || Number(s) > 500){ setErr('sessions_attended','اكتب رقم صحيح من ٠ لـ ٥٠٠.'); ok = false; firstBad = firstBad || el.sessions_attended; }
+
+    if(!ok && firstBad){ firstBad.focus({preventScroll:false}); }
+    return ok ? {
+      full_name: name,
+      university_id: /^\d{8}$/.test(uid) ? uid : uid.toLowerCase(),
+      faculty: fac,
+      university: uni,
+      sessions_attended: Number(s),
+      alt_account: el.alt_account.value.trim() || null
+    } : null;
+  }
+
+  f.addEventListener('submit', async function(e){
+    e.preventDefault();
+    var payload = validate();
+    if(!payload) return;
+
+    go.disabled = true;
+    var oldLabel = go.textContent;
+    go.textContent = 'بنحفظ…';
+
+    try{
+      var r = await fetch(SUPA_URL + '/rest/v1/attendance_registrations', {
+        method: 'POST',
+        headers: {
+          apikey: SUPA_KEY,
+          Authorization: 'Bearer ' + SUPA_KEY,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(payload)
+      });
+      if(r.status === 201 || r.status === 204){
+        document.getElementById('doneName').textContent = payload.full_name.split(' ')[0];
+        f.hidden = true;
+        doneBox.hidden = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      formErr.textContent = 'مش عارفين نسجّل دلوقتي. جرّب تاني بعد شوية.';
+      formErr.hidden = false;
+    }catch(err){
+      formErr.textContent = 'النت قطع في النص. جرّب تاني.';
+      formErr.hidden = false;
+    }finally{
+      go.disabled = false;
+      go.textContent = oldLabel;
+    }
+  });
+
+  document.getElementById('again').addEventListener('click', function(){
+    f.reset();
+    clearAll();
+    f.hidden = false;
+    doneBox.hidden = true;
+    el.full_name.focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>
