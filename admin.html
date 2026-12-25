@@ -44,8 +44,11 @@
   .gate button{width:100%; margin-top:12px; height:48px; background:var(--navy); color:#fff; border-color:var(--navy)}
   .err{color:var(--red); font-weight:600; margin-top:10px}
   .tablewrap{background:#fff; border:1px solid var(--line); border-radius:16px; overflow:auto}
-  #reports{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0}
-  .report-card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; min-width:0}
+  #sessionTabs{display:flex; gap:8px; margin:14px 0 0; flex-wrap:wrap}
+  .session-tab{flex:1; min-width:230px; text-align:center; border-radius:11px 11px 0 0; background:#e8eef6; color:var(--ink)}
+  .session-tab[aria-selected="true"]{background:var(--navy); color:#fff; border-color:var(--navy)}
+  #reports{display:block; margin:0 0 14px}
+  .report-card{background:#fff; border:1px solid var(--line); border-radius:0 0 16px 16px; padding:16px; min-width:0}
   .report-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap}
   .report-head h2{font-size:16px; margin:0; line-height:1.45}
   .report-summary{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0}
@@ -61,7 +64,10 @@
   .report-table td{font-size:13px}
   .status-strong{color:#188038;font-weight:700}.status-uncertain{color:#b76500;font-weight:700}.status-manual{color:#1967d2;font-weight:700}.status-none{color:#687382}
   .match-select{max-width:240px; padding:5px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:12px; background:#fff}
-  @media(max-width:760px){#reports{grid-template-columns:1fr}.report-card{padding:13px}.report-head{display:block}.report-head button{margin-top:10px}}
+  .registrations{margin-top:14px}
+  .registrations summary{cursor:pointer; background:#fff; border:1px solid var(--line); border-radius:11px; padding:10px 14px; font-weight:700}
+  .registrations[open] summary{border-radius:11px 11px 0 0; margin-bottom:0}
+  @media(max-width:760px){.report-card{padding:13px}.report-head{display:block}.report-head button{margin-top:10px}.session-tab{min-width:100%;border-radius:10px}}
   table{width:100%; border-collapse:collapse; min-width:820px}
   th,td{padding:11px 12px; text-align:right; border-bottom:1px solid #eef2f7; vertical-align:top}
   th{background:#f8fafd; font-size:13px; color:var(--muted); font-weight:700; position:sticky; top:0}
@@ -105,18 +111,22 @@
       <span><i class="dot uncertain"></i> اقتراح يحتاج مراجعة</span>
       <span><i class="dot none"></i> بدون مرشح</span>
     </div>
+    <div id="sessionTabs" class="session-tabs" role="tablist" aria-label="اختيار السيشن"></div>
     <div id="reports" aria-live="polite"></div>
-    <div class="tablewrap">
-      <table>
-        <thead>
-          <tr>
-            <th>#</th><th>الاسم</th><th>ID</th><th>الكلية</th><th>الجامعة</th><th>السيشنات اللي حضرها</th><th>أكونت مختلف</th><th>وقت التسجيل</th><th></th>
-          </tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <div class="empty" id="empty" hidden>مفيش تسجيلات لسه. أول ما حد يسجّل هيظهر هنا.</div>
-    </div>
+    <details class="registrations" id="registrationDetails">
+      <summary id="registrationSummary">كل التسجيلات (0)</summary>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>الاسم</th><th>ID</th><th>الكلية</th><th>الجامعة</th><th>السيشنات اللي حضرها</th><th>أكونت مختلف</th><th>وقت التسجيل</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>مفيش تسجيلات لسه. أول ما حد يسجّل هيظهر هنا.</div>
+      </div>
+    </details>
   </section>
 </main>
 

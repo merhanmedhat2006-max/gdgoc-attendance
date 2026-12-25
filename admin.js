@@ -13,10 +13,12 @@
   const countEl = document.getElementById('count');
   const toastEl = document.getElementById('toast');
   const reportsEl = document.getElementById('reports');
+  const tabsEl = document.getElementById('sessionTabs');
   let adminKey = '';
   let rows = [];
   let assets = null;
   let timer = null;
+  let activeSession = 'vibe';
   let manualChoices = {vibe:{},career:{}};
   let reportState = {};
 
@@ -49,6 +51,7 @@
   }
   function renderRows(){
     countEl.textContent = rows.length;
+    document.getElementById('registrationSummary').textContent='كل التسجيلات ('+rows.length+')';
     if(!rows.length){tbody.innerHTML='';empty.hidden=false;return;}
     empty.hidden=true;
     tbody.innerHTML=rows.map(function(r,i){
@@ -139,32 +142,36 @@
     return ['status-uncertain','اقتراح يحتاج مراجعة'];
   }
   function renderReports(){
-    if(!assets){reportsEl.innerHTML='';return;}
+    if(!assets){tabsEl.innerHTML='';reportsEl.innerHTML='';return;}
     const items=[assets.vibe,assets.career];
     reportState={};
-    reportsEl.innerHTML=items.map(function(asset){
-      const state=makeAssignments(asset); reportState[asset.session_id]=state;
-      let matched=0,uncertain=0;
-      Object.values(state.assignments).forEach(function(m){if(m){matched++;if(!m.strong&&!m.manual)uncertain++;}});
-      const title=asset.title;
-      const btn=asset.session_id==='vibe'?'تقرير الفايب كودينج':'تقرير How to Get a Job at Google';
-      const body=asset.roster.map(function(name,index){
-        const match=state.assignments[index];
-        const status=statusFor(match);
-        const id=match?match.id:'';
-        const candidateOptions=state.sessionRows.slice().sort(function(a,b){return nameScore(name,b.full_name).score-nameScore(name,a.full_name).score;}).map(function(reg){
-          const rid=String(reg.university_id).trim();
-          const sc=Math.round(nameScore(name,reg.full_name).score*100);
-          return '<option value="'+esc(rid)+'">'+esc(reg.full_name)+' — '+esc(rid)+' ('+sc+'%)</option>';
-        }).join('');
-        const selection=manualChoices[asset.session_id]&&manualChoices[asset.session_id][index];
-        const selected=selection===undefined?'__auto__':selection;
-        let autoLabel=state.automatic[index]?'تلقائي: '+state.automatic[index].reg.full_name+' — '+state.automatic[index].reg.university_id:'تلقائي: بدون ترشيح';
-        const options='<option value="__auto__" '+(selected==='__auto__'?'selected':'')+'>'+esc(autoLabel)+'</option><option value="__none__" '+(selected==='__none__'?'selected':'')+'>بدون ID</option>'+candidateOptions;
-        return '<tr><td>'+String(index+1)+'</td><td>'+esc(name)+'</td><td class="ltr '+status[0]+'">'+esc(id||'—')+'</td><td class="'+status[0]+'">'+esc(status[1])+(match&&!match.manual?' · '+Math.round(match.score*100)+'%':'')+'</td><td><select class="match-select" data-session="'+esc(asset.session_id)+'" data-index="'+index+'" aria-label="تصحيح مطابقة '+esc(name)+'">'+options+'</select></td></tr>';
-      }).join('');
-      return '<section class="report-card"><div class="report-head"><div><h2>'+esc(title)+'</h2><div class="muted">'+esc(asset.event_date)+' · '+asset.roster.length+' اسم</div></div><button type="button" class="primary download-report" data-session="'+esc(asset.session_id)+'">'+esc(btn)+'</button></div><div class="report-summary"><span>لهم ID: '+matched+'</span><span>بدون ID: '+(asset.roster.length-matched)+'</span><span>اقتراحات غير مؤكدة: '+uncertain+'</span></div><div class="report-table-wrap"><table class="report-table"><thead><tr><th>#</th><th>الاسم في التقرير</th><th>ID المقترح</th><th>الحالة</th><th>تصحيح يدوي</th></tr></thead><tbody>'+body+'</tbody></table></div></section>';
+    items.forEach(function(asset){reportState[asset.session_id]=makeAssignments(asset);});
+    if(!reportState[activeSession]) activeSession=items[0].session_id;
+    tabsEl.innerHTML=items.map(function(asset){
+      const selected=asset.session_id===activeSession;
+      return '<button type="button" class="session-tab" role="tab" aria-controls="reports" aria-selected="'+selected+'" data-session="'+esc(asset.session_id)+'">'+esc(asset.title)+'</button>';
     }).join('');
+    const asset=items.find(function(item){return item.session_id===activeSession;});
+    const state=reportState[activeSession];
+    let matched=0,uncertain=0;
+    Object.values(state.assignments).forEach(function(m){if(m){matched++;if(!m.strong&&!m.manual)uncertain++;}});
+    const btn=asset.session_id==='vibe'?'تقرير الفايب كودينج':'تقرير How to Get a Job at Google';
+    const body=asset.roster.map(function(name,index){
+      const match=state.assignments[index];
+      const status=statusFor(match);
+      const id=match?match.id:'';
+      const candidateOptions=state.sessionRows.slice().sort(function(a,b){return nameScore(name,b.full_name).score-nameScore(name,a.full_name).score;}).map(function(reg){
+        const rid=String(reg.university_id).trim();
+        const sc=Math.round(nameScore(name,reg.full_name).score*100);
+        return '<option value="'+esc(rid)+'">'+esc(reg.full_name)+' — '+esc(rid)+' ('+sc+'%)</option>';
+      }).join('');
+      const selection=manualChoices[asset.session_id]&&manualChoices[asset.session_id][index];
+      const selected=selection===undefined?'__auto__':selection;
+      const autoLabel=state.automatic[index]?'تلقائي: '+state.automatic[index].reg.full_name+' — '+state.automatic[index].reg.university_id:'تلقائي: بدون ترشيح';
+      const options='<option value="__auto__" '+(selected==='__auto__'?'selected':'')+'>'+esc(autoLabel)+'</option><option value="__none__" '+(selected==='__none__'?'selected':'')+'>بدون ID</option>'+candidateOptions;
+      return '<tr><td>'+String(index+1)+'</td><td>'+esc(name)+'</td><td class="ltr '+status[0]+'">'+esc(id||'—')+'</td><td class="'+status[0]+'">'+esc(status[1])+(match&&!match.manual?' · '+Math.round(match.score*100)+'%':'')+'</td><td><select class="match-select" data-session="'+esc(asset.session_id)+'" data-index="'+index+'" aria-label="تصحيح مطابقة '+esc(name)+'">'+options+'</select></td></tr>';
+    }).join('');
+    reportsEl.innerHTML='<section class="report-card"><div class="report-head"><div><h2>'+esc(asset.title)+'</h2><div class="muted">'+esc(asset.event_date)+' · '+asset.roster.length+' اسم</div></div><button type="button" class="primary download-report" data-session="'+esc(asset.session_id)+'">'+esc(btn)+'</button></div><div class="report-summary"><span>لهم ID: '+matched+'</span><span>بدون ID: '+(asset.roster.length-matched)+'</span><span>اقتراحات غير مؤكدة: '+uncertain+'</span></div><div class="report-table-wrap"><table class="report-table"><thead><tr><th>#</th><th>الاسم في التقرير</th><th>ID المقترح</th><th>الحالة</th><th>تصحيح يدوي</th></tr></thead><tbody>'+body+'</tbody></table></div></section>';
   }
   function render(){renderRows();renderReports();}
   async function load(){
@@ -295,6 +302,10 @@
     btn.disabled=true;
     try{await rpc('attendance_admin_delete',{k:adminKey,rid:Number(id)});rows=rows.filter(r=>String(r.id)!==String(id));render();toast('اتحذف');}
     catch(err){btn.disabled=false;toast('مش عارفين نحذف');}
+  });
+  tabsEl.addEventListener('click',function(e){
+    const tab=e.target.closest('.session-tab');if(!tab)return;
+    activeSession=tab.getAttribute('data-session');renderReports();
   });
   reportsEl.addEventListener('change',function(e){
     const select=e.target.closest('.match-select');if(!select)return;
