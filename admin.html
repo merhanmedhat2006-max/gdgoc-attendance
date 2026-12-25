@@ -237,7 +237,17 @@
     var btn = e.target.closest('.del');
     if(!btn) return;
     var id = btn.getAttribute('data-id');
-    if(!confirm('تحذف التسجيل ده؟')) return;
+    if(btn.getAttribute('data-armed') !== '1'){
+      btn.setAttribute('data-armed', '1');
+      btn.textContent = 'تأكيد الحذف؟';
+      setTimeout(function(){
+        if(btn.getAttribute('data-armed') === '1'){
+          btn.removeAttribute('data-armed');
+          btn.textContent = 'حذف';
+        }
+      }, 4000);
+      return;
+    }
     btn.disabled = true;
     try{
       await rpc('attendance_admin_delete', { k: adminKey, rid: Number(id) });
