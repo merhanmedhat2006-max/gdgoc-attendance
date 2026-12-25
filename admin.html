@@ -182,14 +182,14 @@
   async function open(k){
     gateErr.hidden = true;
     try{
-      var test = await rpc('attendance_admin_list', { k: k });
-      if(!Array.isArray(test)) throw new Error('bad');
-      if(test.length === 0){
-        // an empty list can mean a wrong key; check with a deliberately bad key to compare is not possible,
-        // so accept it: the page still works once someone submits.
+      var ok = await rpc('attendance_admin_ok', { k: k });
+      if(ok !== true){
+        gateErr.textContent = 'المفتاح مش صح.';
+        gateErr.hidden = false;
+        return;
       }
+      rows = await rpc('attendance_admin_list', { k: k });
       adminKey = k;
-      rows = test;
       gate.hidden = true;
       app.hidden = false;
       render();
@@ -199,7 +199,7 @@
         history.replaceState(null, '', location.pathname + '#k=' + encodeURIComponent(k));
       }
     }catch(e){
-      gateErr.textContent = 'المفتاح مش صح أو النت قطع.';
+      gateErr.textContent = 'النت قطع. جرّب تاني.';
       gateErr.hidden = false;
     }
   }
