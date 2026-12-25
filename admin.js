@@ -18,7 +18,7 @@
   let rows = [];
   let assets = null;
   let timer = null;
-  let activeSession = 'vibe';
+  let activeSession = new URLSearchParams(location.search).get('session')==='career'?'career':'vibe';
   let manualChoices = {vibe:{},career:{}};
   let reportState = {};
 
@@ -98,6 +98,9 @@
   }
   function sessionsFor(r){
     return String(r.sessions_attended||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean);
+  }
+  function registrationsFor(asset){
+    return rows.filter(function(r){return sessionsFor(r).includes(asset.title);});
   }
   function makeAssignments(asset){
     const sessionRows=rows.filter(function(r){return sessionsFor(r).includes(asset.title)&&String(r.university_id||'').trim();});
@@ -188,9 +191,9 @@
       rows=await rpc('attendance_admin_list',{k:k});
       assets=await rpc('attendance_admin_assets',{k:k});
       if(!assets||!Array.isArray(assets.vibe.roster)||!Array.isArray(assets.career.roster)) throw new Error('report assets unavailable');
-      adminKey=k;gate.hidden=true;app.hidden=false;render();
+      adminKey=k;gate.hidden=true;app.hidden=false;activeSession=new URLSearchParams(location.search).get('session')==='career'?'career':'vibe';render();
       clearInterval(timer);timer=setInterval(function(){load().catch(function(){});},60000);
-      if(location.hash.indexOf('k=')===-1) history.replaceState(null,'',location.pathname+'#k='+encodeURIComponent(k));
+      if(location.hash.indexOf('k=')===-1) history.replaceState(null,'',location.pathname+location.search+'#k='+encodeURIComponent(k));
     }catch(e){gateErr.textContent='تعذر فتح اللوحة. جرّب تحديث الصفحة.';gateErr.hidden=false;}
   }
   function base64ToBytes(s){
@@ -226,32 +229,75 @@
     for(const child of Array.from(cell.children)) if(child!==tcPr&&child!==p) cell.removeChild(child);
     return cell;
   }
-  function insertIdColumn(xml,asset,state){
+  function insertRegistrantRows(xml,registrants,relationshipId){
     const doc=new DOMParser().parseFromString(xml,'application/xml');
     if(doc.getElementsByTagName('parsererror').length) throw new Error('تعذر قراءة قالب التقرير');
     const tables=Array.from(doc.getElementsByTagNameNS(W,'tbl'));
     if(tables.length<4) throw new Error('جدول الحضور غير موجود في القالب');
     const table=tables[3];
-    const grid=Array.from(table.children).find(n=>n.namespaceURI===W&&n.localName==='tblGrid');
+    const grid=Array.from(table.children).find(function(n){return n.namespaceURI===W&&n.localName==='tblGrid';});
     if(!grid) throw new Error('أعمدة الجدول غير موجودة');
     while(grid.firstChild) grid.removeChild(grid.firstChild);
-    [[800],[6520],[1500]].forEach(function(v){const col=doc.createElementNS(W,'w:gridCol');col.setAttributeNS(W,'w:w',String(v[0]));grid.appendChild(col);});
-    const trs=Array.from(table.getElementsByTagNameNS(W,'tr'));
-    if(trs.length!==asset.roster.length+1) throw new Error('عدد صفوف التقرير لا يطابق القائمة');
-    trs.forEach(function(tr,rowIndex){
-      const cells=Array.from(tr.children).filter(n=>n.namespaceURI===W&&n.localName==='tc');
+    [800,6520,1500].forEach(function(width){const col=doc.createElementNS(W,'w:gridCol');col.setAttributeNS(W,'w:w',String(width));grid.appendChild(col);});
+    const trs=Array.from(table.children).filter(function(n){return n.namespaceURI===W&&n.localName==='tr';});
+    if(!trs.length) throw new Error('صفوف جدول الحضور غير موجودة');
+    const header=trs[0];
+    const bodyPrototype=(trs[1]||trs[0]).cloneNode(true);
+    trs.slice(1).forEach(function(tr){table.removeChild(tr);});
+    function writeRow(tr,index,name,id,isHeader){
+      let cells=Array.from(tr.children).filter(function(n){return n.namespaceURI===W&&n.localName==='tc';});
       if(cells.length<2) throw new Error('صف في التقرير ناقص');
-      setCellText(cells[0],rowIndex===0?'م':String(rowIndex),800,null,rowIndex===0);
-      setCellText(cells[1],rowIndex===0?'الاسم':asset.roster[rowIndex-1],6520,null,rowIndex===0);
-      if(rowIndex===0){
-        const idCell=cells[1].cloneNode(true);setCellText(idCell,'ID',1500,null,true);tr.appendChild(idCell);
-      }else{
-        const match=state.assignments[rowIndex-1];
-        const idCell=cells[1].cloneNode(true);
-        setCellText(idCell,match?match.id:'',1500,null,false);tr.appendChild(idCell);
-      }
+      while(cells.length<3){const cell=cells[1].cloneNode(true);tr.appendChild(cell);cells.push(cell);}
+      cells.slice(3).forEach(function(cell){tr.removeChild(cell);});
+      setCellText(cells[0],isHeader?'م':String(index),800,null,isHeader);
+      setCellText(cells[1],isHeader?'الاسم':name,6520,null,isHeader);
+      setCellText(cells[2],isHeader?'ID':id,1500,null,isHeader);
+    }
+    writeRow(header,0,'','',true);
+    registrants.forEach(function(reg,index){
+      const tr=bodyPrototype.cloneNode(true);
+      table.appendChild(tr);
+      writeRow(tr,index+1,reg.full_name||'',reg.university_id||'',false);
     });
+    const p=doc.createElementNS(W,'w:p');
+    const pPr=doc.createElementNS(W,'w:pPr');
+    const bidi=doc.createElementNS(W,'w:bidi');
+    pPr.appendChild(bidi);
+    const jc=doc.createElementNS(W,'w:jc');jc.setAttributeNS(W,'w:val','right');pPr.appendChild(jc);
+    p.appendChild(pPr);
+    const rNs='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const hyperlink=doc.createElementNS(W,'w:hyperlink');
+    hyperlink.setAttributeNS(rNs,'r:id',relationshipId);
+    hyperlink.setAttributeNS(W,'w:history','1');
+    const run=doc.createElementNS(W,'w:r');
+    const rPr=doc.createElementNS(W,'w:rPr');
+    const color=doc.createElementNS(W,'w:color');color.setAttributeNS(W,'w:val','0563C1');rPr.appendChild(color);
+    const underline=doc.createElementNS(W,'w:u');underline.setAttributeNS(W,'w:val','single');rPr.appendChild(underline);
+    run.appendChild(rPr);
+    const text=doc.createElementNS(W,'w:t');
+    text.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+    text.textContent='رابط إجابات السيشن';run.appendChild(text);hyperlink.appendChild(run);p.appendChild(hyperlink);
+    table.parentNode.insertBefore(p,table);
     return new XMLSerializer().serializeToString(doc);
+  }
+  function addHyperlinkRelationship(relsXml,target){
+    const relNs='http://schemas.openxmlformats.org/package/2006/relationships';
+    const doc=new DOMParser().parseFromString(relsXml,'application/xml');
+    if(doc.getElementsByTagName('parsererror').length||!doc.documentElement) throw new Error('تعذر قراءة روابط قالب التقرير');
+    const ids=Array.from(doc.getElementsByTagNameNS(relNs,'Relationship')).map(function(rel){return Number((rel.getAttribute('Id').match(/^rId(\d+)$/)||[])[1]||0);});
+    const id='rId'+(Math.max(0,...ids)+1);
+    const rel=doc.createElementNS(relNs,'Relationship');
+    rel.setAttribute('Id',id);
+    rel.setAttribute('Type','http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink');
+    rel.setAttribute('Target',target);
+    rel.setAttribute('TargetMode','External');
+    doc.documentElement.appendChild(rel);
+    return {id:id,xml:new XMLSerializer().serializeToString(doc)};
+  }
+  function sessionAdminUrl(session){
+    const url=new URL('https://merhanmedhat2006-max.github.io/gdgoc-attendance/admin.html');
+    url.searchParams.set('session',session);
+    return url.href;
   }
   async function downloadReport(session){
     const state=reportState[session];
@@ -259,9 +305,13 @@
     if(!window.JSZip) throw new Error('مكتبة ملفات Word غير متاحة');
     const zip=await JSZip.loadAsync(base64ToBytes(state.asset.template_base64));
     const file=zip.file('word/document.xml');
-    if(!file) throw new Error('قالب التقرير ناقص');
+    const relsFile=zip.file('word/_rels/document.xml.rels');
+    if(!file||!relsFile) throw new Error('قالب التقرير ناقص');
+    const answerUrl=sessionAdminUrl(session);
+    const rels=addHyperlinkRelationship(await relsFile.async('string'),answerUrl);
     const xml=await file.async('string');
-    zip.file('word/document.xml',insertIdColumn(xml,state.asset,state));
+    zip.file('word/document.xml',insertRegistrantRows(xml,registrationsFor(state.asset),rels.id));
+    zip.file('word/_rels/document.xml.rels',rels.xml);
     const blob=await zip.generateAsync({type:'blob',mimeType:DOCX_MIME,compression:'DEFLATE',compressionOptions:{level:6}});
     const a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
@@ -274,7 +324,7 @@
   function downloadAnswers(session){
     const state=reportState[session];
     if(!state) throw new Error('إجابات السيشن لسه بتجهز');
-    const sessionRows=rows.filter(function(r){return sessionsFor(r).includes(state.asset.title);});
+    const sessionRows=registrationsFor(state.asset);
     const headers=['الاسم','ID','الكلية','الجامعة','أكونت مختلف','وقت التسجيل'];
     function csvCell(value){
       let s=String(value==null?'':value);
