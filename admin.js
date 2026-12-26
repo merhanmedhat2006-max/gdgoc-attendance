@@ -226,7 +226,7 @@
     for(const child of Array.from(cell.children)) if(child!==tcPr&&child!==p) cell.removeChild(child);
     return cell;
   }
-  function insertIdColumn(xml,asset,state,relationshipId){
+  function insertReportTable(xml,asset,state,relationshipId){
     const doc=new DOMParser().parseFromString(xml,'application/xml');
     if(doc.getElementsByTagName('parsererror').length) throw new Error('تعذر قراءة قالب التقرير');
     const tables=Array.from(doc.getElementsByTagNameNS(W,'tbl'));
@@ -235,21 +235,14 @@
     const grid=Array.from(table.children).find(n=>n.namespaceURI===W&&n.localName==='tblGrid');
     if(!grid) throw new Error('أعمدة الجدول غير موجودة');
     while(grid.firstChild) grid.removeChild(grid.firstChild);
-    [[800],[6520],[1500]].forEach(function(v){const col=doc.createElementNS(W,'w:gridCol');col.setAttributeNS(W,'w:w',String(v[0]));grid.appendChild(col);});
+    [800,8020].forEach(function(width){const col=doc.createElementNS(W,'w:gridCol');col.setAttributeNS(W,'w:w',String(width));grid.appendChild(col);});
     const trs=Array.from(table.getElementsByTagNameNS(W,'tr'));
     if(trs.length!==asset.roster.length+1) throw new Error('عدد صفوف التقرير لا يطابق القائمة');
     trs.forEach(function(tr,rowIndex){
       const cells=Array.from(tr.children).filter(n=>n.namespaceURI===W&&n.localName==='tc');
       if(cells.length<2) throw new Error('صف في التقرير ناقص');
       setCellText(cells[0],rowIndex===0?'م':String(rowIndex),800,null,rowIndex===0);
-      setCellText(cells[1],rowIndex===0?'الاسم':asset.roster[rowIndex-1],6520,null,rowIndex===0);
-      if(rowIndex===0){
-        const idCell=cells[1].cloneNode(true);setCellText(idCell,'ID',1500,null,true);tr.appendChild(idCell);
-      }else{
-        const match=state.assignments[rowIndex-1];
-        const idCell=cells[1].cloneNode(true);
-        setCellText(idCell,match?match.id:'',1500,null,false);tr.appendChild(idCell);
-      }
+      setCellText(cells[1],rowIndex===0?'الاسم':asset.roster[rowIndex-1],8020,null,rowIndex===0);
     });
     const rNs='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     const p=doc.createElementNS(W,'w:p');
@@ -303,7 +296,7 @@
     const answerUrl=sessionAnswersDriveUrl(session);
     const rels=addHyperlinkRelationship(await relsFile.async('string'),answerUrl);
     const xml=await file.async('string');
-    zip.file('word/document.xml',insertIdColumn(xml,state.asset,state,rels.id));
+    zip.file('word/document.xml',insertReportTable(xml,state.asset,state,rels.id));
     zip.file('word/_rels/document.xml.rels',rels.xml);
     const blob=await zip.generateAsync({type:'blob',mimeType:DOCX_MIME,compression:'DEFLATE',compressionOptions:{level:6}});
     const a=document.createElement('a');
