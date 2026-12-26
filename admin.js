@@ -245,21 +245,47 @@
       setCellText(cells[1],rowIndex===0?'الاسم':asset.roster[rowIndex-1],8020,null,rowIndex===0);
     });
     const rNs='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-    const p=doc.createElementNS(W,'w:p');
-    const pPr=doc.createElementNS(W,'w:pPr');
-    pPr.appendChild(doc.createElementNS(W,'w:bidi'));
-    const jc=doc.createElementNS(W,'w:jc');jc.setAttributeNS(W,'w:val','right');pPr.appendChild(jc);p.appendChild(pPr);
-    const hyperlink=doc.createElementNS(W,'w:hyperlink');
-    hyperlink.setAttributeNS(rNs,'r:id',relationshipId);
-    hyperlink.setAttributeNS(W,'w:history','1');
-    const run=doc.createElementNS(W,'w:r');
-    const rPr=doc.createElementNS(W,'w:rPr');
-    const color=doc.createElementNS(W,'w:color');color.setAttributeNS(W,'w:val','0563C1');rPr.appendChild(color);
-    const underline=doc.createElementNS(W,'w:u');underline.setAttributeNS(W,'w:val','single');rPr.appendChild(underline);run.appendChild(rPr);
-    const text=doc.createElementNS(W,'w:t');
-    text.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
-    text.textContent='رابط إجابات السيشن';run.appendChild(text);hyperlink.appendChild(run);p.appendChild(hyperlink);
-    table.parentNode.insertBefore(p,table);
+    function createParagraph(isRtl,align){
+      const paragraph=doc.createElementNS(W,'w:p');
+      const pPr=doc.createElementNS(W,'w:pPr');
+      if(isRtl) pPr.appendChild(doc.createElementNS(W,'w:bidi'));
+      const spacing=doc.createElementNS(W,'w:spacing');spacing.setAttributeNS(W,'w:before','0');spacing.setAttributeNS(W,'w:after','0');pPr.appendChild(spacing);
+      const jc=doc.createElementNS(W,'w:jc');jc.setAttributeNS(W,'w:val',align);pPr.appendChild(jc);
+      paragraph.appendChild(pPr);
+      return paragraph;
+    }
+    function createRun(text,options){
+      const run=doc.createElementNS(W,'w:r');
+      const rPr=doc.createElementNS(W,'w:rPr');
+      if(options.bold) rPr.appendChild(doc.createElementNS(W,'w:b'));
+      if(options.hyperlink){
+        const color=doc.createElementNS(W,'w:color');color.setAttributeNS(W,'w:val','0563C1');rPr.appendChild(color);
+        const underline=doc.createElementNS(W,'w:u');underline.setAttributeNS(W,'w:val','single');rPr.appendChild(underline);
+      }
+      if(options.fontSize){const size=doc.createElementNS(W,'w:sz');size.setAttributeNS(W,'w:val',String(options.fontSize));rPr.appendChild(size);}
+      if(options.ltr){const rtl=doc.createElementNS(W,'w:rtl');rtl.setAttributeNS(W,'w:val','0');rPr.appendChild(rtl);}
+      run.appendChild(rPr);
+      const textNode=doc.createElementNS(W,'w:t');
+      textNode.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+      textNode.textContent=text;
+      run.appendChild(textNode);
+      return run;
+    }
+    const callout=createParagraph(true,'right');
+    callout.appendChild(createRun('إجابات الحضور: ',{bold:true}));
+    const calloutLink=doc.createElementNS(W,'w:hyperlink');
+    calloutLink.setAttributeNS(rNs,'r:id',relationshipId);
+    calloutLink.setAttributeNS(W,'w:history','1');
+    calloutLink.appendChild(createRun('اضغط هنا لفتح ملف الإجابات على درايف',{bold:true,hyperlink:true}));
+    callout.appendChild(calloutLink);
+    const printedUrl=createParagraph(false,'left');
+    const urlLink=doc.createElementNS(W,'w:hyperlink');
+    urlLink.setAttributeNS(rNs,'r:id',relationshipId);
+    urlLink.setAttributeNS(W,'w:history','1');
+    urlLink.appendChild(createRun((SESSION_ANSWER_DRIVE_URLS[state.asset.session_id]||'').split('?')[0],{hyperlink:true,fontSize:20,ltr:true}));
+    printedUrl.appendChild(urlLink);
+    table.parentNode.insertBefore(callout,table);
+    table.parentNode.insertBefore(printedUrl,table);
     return new XMLSerializer().serializeToString(doc);
   }
   function addHyperlinkRelationship(relsXml,target){
